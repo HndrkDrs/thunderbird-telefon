@@ -1,0 +1,9 @@
+body { width: 300px; padding: 14px; background: var(--flaeche); display: grid; gap: 8px; }
+h1 { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+p { color: var(--leise); overflow-wrap: anywhere; }
+button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; text-align: left;
+  border: 1px solid var(--linie); border-radius: 4px; background: var(--flaeche); font-variant-numeric: tabular-nums;
+}
+button:hover, button:focus-visible { background: var(--gelb); border-color: var(--gelb-tief); color: var(--auf-gelb); }
+button small { margin-left: auto; }

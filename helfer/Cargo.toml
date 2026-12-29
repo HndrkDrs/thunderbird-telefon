@@ -1,0 +1,30 @@
+[package]
+name = "telefon-helfer"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "SIP-Telefon als Hilfsprogramm für Betterbird und Thunderbird"
+repository = "https://github.com/HndrkDrs/thunderbird-telefon"
+publish = false
+
+[dependencies]
+aec3 = "0.5.0"
+base64 = "0.22"
+ezk-g722 = "0.1.2"
+getrandom = "0.4.4"
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+md-5 = "0.11.0"
+serde_json = "1.0.157"
+wasapi = "0.29.0"
+windows-core = "0.101"
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Signalverarbeitung ist ohne Optimierung zu langsam für Echtzeit.
+[profile.dev.package."*"]
+opt-level = 2

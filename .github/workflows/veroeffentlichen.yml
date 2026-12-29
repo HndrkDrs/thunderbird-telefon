@@ -1,0 +1,41 @@
+name: Veröffentlichen
+
+# Ein Tag wie v0.2.0 baut diese Fassung und stellt sie als Release bereit.
+# Betterbird und Thunderbird finden sie dort über updates.json.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    uses: ./.github/workflows/pruefen.yml
+
+  release:
+    needs: pruefen
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tag und Fassung vergleichen
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./erweiterung/manifest.json").version')"
+      - name: Bauen
+        shell: powershell
+        run: .\bauen.ps1
+      - name: Release anlegen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0==v{an=1;next} /^## /{an=0} an' CHANGELOG.md > notizen.md
+          test -s notizen.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "${GITHUB_REF_NAME#v}" --notes-file notizen.md \
+            dist/Telefon-fuer-Thunderbird.zip dist/telefon.xpi dist/updates.json

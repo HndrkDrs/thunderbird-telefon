@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Telefon",
+  "version": "0.2.0",
+  "description": "Telefonieren über die Fritz!Box, direkt aus dem Adressbuch.",
+  "author": "HndrkDrs",
+  "homepage_url": "https://github.com/HndrkDrs/thunderbird-telefon",
+  "browser_specific_settings": {
+    "gecko": { "id": "telefon@thunderbird-telefon.local", "strict_min_version": "140.0",
+      "update_url": "https://github.com/HndrkDrs/thunderbird-telefon/releases/latest/download/updates.json" }
+  },
+  "icons": { "16": "bilder/telefon.svg", "32": "bilder/telefon.svg", "64": "bilder/telefon.svg" },
+  "background": { "scripts": ["hintergrund.js"], "type": "module" },
+  "permissions": ["nativeMessaging", "addressBooks", "messagesRead", "menus", "notifications", "storage"],
+  "options_ui": { "page": "telefon.html?ansicht=einstellungen", "open_in_tab": true },
+  "message_display_action": {
+    "default_title": "Anrufen",
+    "default_icon": "bilder/telefon.svg",
+    "theme_icons": [
+      { "light": "bilder/telefon-hell.svg", "dark": "bilder/telefon-dunkel.svg", "size": 16 },
+      { "light": "bilder/telefon-hell.svg", "dark": "bilder/telefon-dunkel.svg", "size": 32 }
+    ],
+    "default_popup": "absender.html"
+  },
+  "protocol_handlers": [
+    { "protocol": "tel", "name": "Telefon (Thunderbird)", "uriTemplate": "waehlen.html?ziel=%s" }
+  ]
+}

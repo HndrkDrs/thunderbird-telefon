@@ -1,0 +1,97 @@
+:root {
+  color-scheme: light dark;
+  --grund: #eef1f5;
+  --flaeche: #ffffff;
+  --tinte: #1d2430;
+  --leise: #566072;
+  --linie: #d5dbe3;
+  --schwebend: #e6ebf2;
+  --gelb: #ffc527;
+  --gelb-tief: #eeb000;
+  --auf-gelb: #1d2430;
+  --gruen: #1b7f45;
+  --rot: #c22b25;
+  --fokus: #1c62d6;
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #191d25;
+    --flaeche: #222834;
+    --tinte: #edf0f5;
+    --leise: #a6b0c0;
+    --linie: #38414f;
+    --schwebend: #2d3542;
+    --fokus: #86b4ff;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--grund); color: var(--tinte); }
+h1, h2, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }
+svg { width: 1.25em; height: 1.25em; fill: currentColor; flex: none; }
+svg.liegend { transform: rotate(135deg); }
+
+/* ---- Gesprächstafel ---- */
+.tafel {
+  background: var(--gelb);
+  color: var(--auf-gelb);
+  padding: 20px;
+  border-radius: 6px;
+  --fokus: #1d2430;
+}
+.tafel .lage { font-weight: 600; }
+.tafel .uhr { font-variant-numeric: tabular-nums; }
+.tafel abbr { margin-left: 8px; padding: 0 5px; border: 1px solid; border-radius: 3px; font-size: 11px; text-decoration: none; }
+.tafel h2 {
+  margin-top: 10px;
+  font: 600 26px/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.tafel .nummer { margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tafel .warnung { margin-top: 12px; font-weight: 600; }
+.tafel .klein, .tafel .gross { display: flex; gap: 8px; margin-top: 16px; }
+.tafel .klein + .gross { margin-top: 8px; }
+.tafel button {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 8px 12px;
+  border: 0; border-radius: 4px;
+  background: rgb(29 36 48 / .1);
+  font-weight: 600;
+}
+.tafel button:hover { background: rgb(29 36 48 / .18); }
+.tafel button[aria-pressed="true"] { background: var(--auf-gelb); color: var(--gelb); }
+.tafel .annehmen { background: var(--gruen); color: #fff; }
+.tafel .annehmen:hover { background: #156637; }
+.tafel .auflegen { background: var(--rot); color: #fff; }
+.tafel .auflegen:hover { background: #a1211c; }
+.tafel.beendet { background: var(--schwebend); color: var(--tinte); }
+@media (prefers-reduced-motion: no-preference) {
+  .tafel.klingelt { animation: laeuten 1.5s ease-in-out infinite; }
+  @keyframes laeuten { 50% { background: var(--gelb-tief); } }
+}
+
+/* ---- Tastenfeld ---- */
+.tastenfeld { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tastenfeld button {
+  display: grid; place-content: center; justify-items: center;
+  min-height: 52px; padding: 4px;
+  border: 1px solid var(--linie); border-radius: 4px;
+  background: var(--flaeche);
+  line-height: 1.1;
+}
+.tastenfeld button:hover { background: var(--schwebend); }
+.tastenfeld button:active { background: var(--gelb); color: var(--auf-gelb); }
+.tastenfeld span { font-size: 20px; font-weight: 600; }
+.tastenfeld small { color: var(--leise); font-size: 11px; }
+.tastenfeld button:active small { color: inherit; }
+
+.hinweis { padding: 10px 14px; border-left: 4px solid var(--gelb); background: var(--flaeche); }
+
+/* ---- Anruffenster ---- */
+body.fenster { display: flex; flex-direction: column; gap: 12px; padding: 12px; min-height: 100vh; }
