@@ -2,7 +2,7 @@
 
 use crate::klang::{self, BLOCK, Dekodierer, Kodierer, PAKET};
 use crate::sdp::{Codec, Gegenseite};
-use crate::ton;
+use crate::ton::{self, Wahl};
 use aec3::nodes::audio::AudioFormat;
 use aec3::pipelines::linear::{self, LinearPipeline};
 use std::collections::{BTreeMap, VecDeque};
@@ -27,6 +27,8 @@ pub struct Medien {
     pub steuer: Arc<Steuer>,
     sock: Arc<UdpSocket>,
     stopp: Arc<AtomicBool>,
+    mikrofon: Arc<Wahl>,
+    lautsprecher: Arc<Wahl>,
     laeuft: bool,
 }
 
@@ -51,6 +53,8 @@ impl Medien {
                         steuer: Arc::default(),
                         sock: Arc::new(sock),
                         stopp: Arc::default(),
+                        mikrofon: Arc::default(),
+                        lautsprecher: Arc::default(),
                         laeuft: false,
                     });
                 }
@@ -68,12 +72,19 @@ impl Medien {
         self.steuer.gegenseite.lock().unwrap().as_ref().map(|g| g.codec)
     }
 
+    /// Wechselt Mikrofon und Lautsprecher, auch mitten im Gespräch.
+    pub fn geraete_setzen(&self, g: &Geraete) {
+        self.mikrofon.setzen(&g.mikrofon);
+        self.lautsprecher.setzen(&g.lautsprecher);
+    }
+
     /// Setzt die Gegenseite und startet beim ersten Mal die Übertragung.
     pub fn verbinden(&mut self, g: Gegenseite, geraete: &Geraete, melden: impl Fn(&str) + Send + Clone + 'static) {
         *self.steuer.gegenseite.lock().unwrap() = Some(g);
         if std::mem::replace(&mut self.laeuft, true) {
             return;
         }
+        self.geraete_setzen(geraete);
         let puffer = Arc::new(Mutex::new(Jitter::default()));
         // Was der Lautsprecher spielt, braucht die Echounterdrückung als Vergleich.
         let (echo_tx, echo_rx) = mpsc::sync_channel::<[f32; BLOCK]>(64);
@@ -82,7 +93,7 @@ impl Medien {
         std::thread::spawn(move || empfangen(&sock, &steuer, &stopp, &p));
 
         let (steuer, stopp, id, m) =
-            (self.steuer.clone(), self.stopp.clone(), geraete.lautsprecher.clone(), melden.clone());
+            (self.steuer.clone(), self.stopp.clone(), self.lautsprecher.clone(), melden.clone());
         let mut echo_tx = geraete.echo.then_some(echo_tx);
         std::thread::spawn(move || {
             let mut quelle = Wiedergabe::neu(puffer);
@@ -105,7 +116,7 @@ impl Medien {
         });
 
         let (steuer, stopp, sock, id) =
-            (self.steuer.clone(), self.stopp.clone(), self.sock.clone(), geraete.mikrofon.clone());
+            (self.steuer.clone(), self.stopp.clone(), self.sock.clone(), self.mikrofon.clone());
         let echo = geraete.echo;
         std::thread::spawn(move || {
             let mut filter = if echo { Echofilter::neu() } else { None };

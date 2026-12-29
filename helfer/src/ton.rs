@@ -5,8 +5,8 @@
 
 use crate::klang::{BLOCK, RATE};
 use serde_json::{Value, json};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use wasapi::{
     AudioClient, AudioClientProperties, DeviceEnumerator, Direction, Role, SampleType, StreamCategory, StreamMode,
@@ -15,7 +15,33 @@ use wasapi::{
 
 type Ergebnis<T> = Result<T, Box<dyn std::error::Error>>;
 
-/// Für Tests: Sinuston statt Mikrofon, kein Lautsprecher.
+/// Das gewählte Gerät, auch während des Gesprächs änderbar. Leer heißt Standard von Windows.
+#[derive(Default)]
+pub struct Wahl(Mutex<Arc<str>>);
+
+impl Wahl {
+    pub fn neu(id: &str) -> Wahl {
+        Wahl(Mutex::new(id.into()))
+    }
+
+    pub fn setzen(&self, id: &str) {
+        let mut alt = self.0.lock().unwrap();
+        // Dasselbe Gerät noch einmal zu wählen soll den Ton nicht unterbrechen.
+        if **alt != *id {
+            *alt = id.into();
+        }
+    }
+
+    fn lesen(&self) -> Arc<str> {
+        self.0.lock().unwrap().clone()
+    }
+
+    fn gilt(&self, id: &Arc<str>) -> bool {
+        Arc::ptr_eq(&self.0.lock().unwrap(), id)
+    }
+}
+
+/// Für Tests: Sinuston statt Mikrofon, kein Lautsprecher. Das Mikrofon „stille“ liefert nichts.
 fn virtuell() -> bool {
     std::env::var_os("TELEFON_TON").is_some_and(|w| w == "virtuell")
 }
@@ -50,9 +76,12 @@ fn takt(dauer: Option<Duration>, stopp: &AtomicBool, mut f: impl FnMut(u64)) {
 }
 
 /// Liefert laufend Aufnahmen an `f`, bis `stopp` gesetzt ist.
-pub fn aufnahme(id: &str, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f: impl FnMut(&[i16])) {
+pub fn aufnahme(wahl: &Wahl, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f: impl FnMut(&[i16])) {
     if virtuell() {
         takt(None, &stopp, |n| {
+            if &*wahl.lesen() == "stille" {
+                return f(&[0; BLOCK]);
+            }
             let block: [i16; BLOCK] = std::array::from_fn(|i| {
                 let t = (n * BLOCK as u64 + i as u64) as f64 / RATE as f64;
                 ((t * 440.0).fract() * std::f64::consts::TAU).sin().mul_add(8000.0, 0.0) as i16
@@ -62,16 +91,17 @@ pub fn aufnahme(id: &str, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f: 
         return;
     }
     let _ = windows_core::init_mta();
-    let mut gemeldet = false;
+    let mut gemeldet = None;
     while !stopp.load(Relaxed) {
+        let id = wahl.lesen();
         let ergebnis = (|| -> Ergebnis<()> {
-            let client = oeffnen(id, Direction::Capture)?;
+            let client = oeffnen(&id, Direction::Capture)?;
             let ereignis = client.set_get_eventhandle()?;
             let quelle = client.get_audiocaptureclient()?;
             client.start_stream()?;
             let mut roh = std::collections::VecDeque::new();
             let mut pcm = Vec::new();
-            while !stopp.load(Relaxed) {
+            while !stopp.load(Relaxed) && wahl.gilt(&id) {
                 ereignis.wait_for_event(500)?;
                 while quelle.get_next_packet_size()?.unwrap_or(0) > 0 {
                     quelle.read_from_device_to_deque(&mut roh)?;
@@ -87,7 +117,8 @@ pub fn aufnahme(id: &str, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f: 
         })();
         if let Err(e) = ergebnis {
             eprintln!("Mikrofon: {e}");
-            if !std::mem::replace(&mut gemeldet, true) {
+            // Je Gerät nur einmal
+            if gemeldet.replace(id.clone()).as_ref() != Some(&id) {
                 melden("mikrofon");
             }
             takt(Some(Duration::from_secs(1)), &stopp, |_| f(&[0; BLOCK]));
@@ -96,21 +127,22 @@ pub fn aufnahme(id: &str, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f: 
 }
 
 /// Holt laufend Ton von `f` und spielt ihn ab, bis `stopp` gesetzt ist.
-pub fn wiedergabe(id: &str, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f: impl FnMut(&mut [i16])) {
+pub fn wiedergabe(wahl: &Wahl, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f: impl FnMut(&mut [i16])) {
     if virtuell() {
         takt(None, &stopp, |_| f(&mut [0; BLOCK]));
         return;
     }
     let _ = windows_core::init_mta();
-    let mut gemeldet = false;
+    let mut gemeldet = None;
     while !stopp.load(Relaxed) {
+        let id = wahl.lesen();
         let ergebnis = (|| -> Ergebnis<()> {
-            let client = oeffnen(id, Direction::Render)?;
+            let client = oeffnen(&id, Direction::Render)?;
             let ereignis = client.set_get_eventhandle()?;
             let senke = client.get_audiorenderclient()?;
             let (mut pcm, mut roh) = (Vec::new(), Vec::new());
             let mut laeuft = false;
-            while !stopp.load(Relaxed) {
+            while !stopp.load(Relaxed) && wahl.gilt(&id) {
                 if laeuft {
                     ereignis.wait_for_event(500)?;
                 }
@@ -133,7 +165,8 @@ pub fn wiedergabe(id: &str, stopp: Arc<AtomicBool>, melden: impl Fn(&str), mut f
         })();
         if let Err(e) = ergebnis {
             eprintln!("Lautsprecher: {e}");
-            if !std::mem::replace(&mut gemeldet, true) {
+            // Je Gerät nur einmal
+            if gemeldet.replace(id.clone()).as_ref() != Some(&id) {
                 melden("lautsprecher");
             }
             takt(Some(Duration::from_secs(1)), &stopp, |_| f(&mut [0; BLOCK]));
@@ -164,7 +197,7 @@ impl Dauerton {
         let s = stopp.clone();
         std::thread::spawn(move || {
             let mut n = 0;
-            wiedergabe(&id, s, |_| {}, |puffer| {
+            wiedergabe(&Wahl::neu(&id), s, |_| {}, |puffer| {
                 for p in puffer {
                     *p = ton(n);
                     n += 1;

@@ -76,6 +76,14 @@ svg.liegend { transform: rotate(135deg); }
   @keyframes laeuten { 50% { background: var(--gelb-tief); } }
 }
 
+/* ---- Tongeräte im Gespräch ---- */
+.tonwahl { display: grid; gap: 6px; }
+.tonwahl label { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: center; }
+.tonwahl select {
+  width: 100%; height: 34px; padding: 0 10px;
+  border: 1px solid var(--linie); border-radius: 4px; background: var(--flaeche);
+}
+
 /* ---- Tastenfeld ---- */
 .tastenfeld { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tastenfeld button {

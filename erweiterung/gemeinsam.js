@@ -72,6 +72,56 @@ export function tastenfeld(gedrueckt) {
       el("span", {}, z), b && el("small", { "aria-hidden": "true" }, b))));
 }
 
+/** Füllt eine Geräteauswahl. Ein gewähltes, aber abgezogenes Gerät bleibt darin stehen. */
+export function geraeteZeigen(auswahl, liste, wert) {
+  auswahl.replaceChildren(el("option", { value: "" }, t("geraet_standard")), ...liste.map(g => el("option", { value: g.id }, g.name)));
+  if (wert && !liste.some(g => g.id === wert)) auswahl.append(el("option", { value: wert }, t("geraet_fehlt")));
+  auswahl.value = wert;
+}
+
+/** Mikrofon und Lautsprecher während des Gesprächs. Die Wahl gilt sofort und bleibt gespeichert. */
+export class Tonwahl {
+  #sagen; #wurzel; #felder; #geraete = { ein: [], aus: [] }; #schluessel = "";
+  constructor(sagen, gewechselt = () => {}) {
+    this.#sagen = sagen;
+    const feld = name => el("select", { "data-geraet": name, onchange: e => {
+      sagen("einstellen", { werte: { [name]: e.target.value } });
+      gewechselt(name, e.target.value);
+    } });
+    this.#felder = { mikrofon: feld("mikrofon"), lautsprecher: feld("lautsprecher") };
+    // Ein Headset kann mitten im Gespräch dazukommen, deshalb beim Hingehen neu nachsehen.
+    const nachsehen = () => sagen("geraete");
+    this.#wurzel = el("section", { className: "tonwahl", hidden: true, "aria-label": t("ton"), onpointerenter: nachsehen, onfocusin: nachsehen },
+      el("label", {}, el("span", {}, t("mikrofon")), this.#felder.mikrofon),
+      el("label", {}, el("span", {}, t("lautsprecher_kurz")), this.#felder.lautsprecher));
+  }
+
+  get element() { return this.#wurzel; }
+
+  set geraete(g) {
+    this.#geraete = g;
+    this.#zeichnen();
+  }
+
+  zeigen(ruf, einstellungen) {
+    const an = ruf?.zustand === "verbunden";
+    if (an && this.#wurzel.hidden) this.#sagen("geraete");
+    this.#wurzel.hidden = !an;
+    this.#zeichnen(einstellungen);
+  }
+
+  #werte = {};
+  #zeichnen({ mikrofon, lautsprecher } = this.#werte) {
+    this.#werte = { mikrofon, lautsprecher };
+    // Nur bei Änderungen, sonst klappt eine geöffnete Liste zu.
+    const schluessel = JSON.stringify([this.#geraete.ein, this.#geraete.aus, this.#werte]);
+    if (schluessel === this.#schluessel) return;
+    this.#schluessel = schluessel;
+    geraeteZeigen(this.#felder.mikrofon, this.#geraete.ein, mikrofon ?? "");
+    geraeteZeigen(this.#felder.lautsprecher, this.#geraete.aus, lautsprecher ?? "");
+  }
+}
+
 /** Die gelbe Gesprächstafel, im Telefon wie im Anruffenster dieselbe. */
 export class Tafel {
   #sagen; #wurzel; #uhr; #schluessel = "";

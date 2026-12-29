@@ -351,6 +351,9 @@ impl Telefon {
             lautsprecher: text(b, "lautsprecher").into(),
             echo: b["echo"].as_bool().unwrap_or(true),
         };
+        if let Some(m) = self.ruf.as_ref().and_then(|r| r.medien.as_ref()) {
+            m.geraete_setzen(&self.geraete);
+        }
         self.klingelgeraet = text(b, "klingel").into();
         self.klingeln = b["klingeln"].as_bool().unwrap_or(true);
     }

@@ -341,9 +341,36 @@ try {
     await bild("4-anruf", "anruf.html");
     await klick("anruf.html", "[data-id=annehmen]");
     await text("anruf.html", "Verbunden");
+    await inSeite("anruf.html", () => document.querySelector("[data-geraet=mikrofon]").checkVisibility()
+      && document.documentElement.scrollHeight <= innerHeight);
     await bild("5-anruf-verbunden", "anruf.html");
+  });
+
+  await pruefe("Mikrofon und Lautsprecher im Gespräch umschalten", async () => {
+    // Das künstliche Mikrofon „stille“ gibt es nur für Tests, deshalb steht es nicht in der Liste.
+    const schalten = (name, wert) => inSeite("anruf.html", (name, wert) => {
+      const s = document.querySelector(`[data-geraet=${name}]`);
+      if (![...s.options].some(o => o.value === wert)) s.append(new Option(wert, wert));
+      s.value = wert;
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    }, name, wert);
+    const steht = (seite, name, wert) => inSeite(seite, (name, wert) => document.querySelector(`[data-geraet=${name}]`)?.value === wert, name, wert);
+    await schalten("mikrofon", "stille");
+    await boxSagt("still");
+    await schalten("lautsprecher", "anderer");
+    // Das Telefon zeigt dieselbe Wahl, und sie bleibt nach dem Gespräch gespeichert.
+    for (const s of ["anruf.html", "telefon.html"]) {
+      await steht(s, "mikrofon", "stille");
+      await steht(s, "lautsprecher", "anderer");
+    }
+    await bild("5-anruf-geraete", "telefon.html");
+    await schalten("mikrofon", "");
+    await schalten("lautsprecher", "");
+    await steht("telefon.html", "lautsprecher", "");
     box.stdin.write("ende\n");
     await text("anruf.html", "Aufgelegt");
+    await inSeite("telefon.html", () => !document.querySelector(".tonwahl").checkVisibility());
     await weg("anruf.html");
   });
 

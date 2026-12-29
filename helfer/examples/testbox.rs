@@ -16,10 +16,16 @@ fn main() {
     let p = b.protokoll.clone();
     std::thread::spawn(move || {
         let mut n = 0;
+        let mut ton = String::new();
         loop {
             let neu: Vec<_> = p.lock().unwrap()[n..].to_vec();
             n += neu.len();
-            neu.iter().filter(|z| !z.starts_with("TON")).for_each(|z| println!("  {z}"));
+            for z in neu {
+                // Vom Ton nur die Wechsel zwischen laut und still
+                if !z.starts_with("TON") || z != std::mem::replace(&mut ton, z.clone()) {
+                    println!("  {z}");
+                }
+            }
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
     });

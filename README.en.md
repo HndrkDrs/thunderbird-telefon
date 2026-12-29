@@ -9,7 +9,7 @@ Make calls through your Fritz!Box, straight from the mail program and with its a
 - **Contacts** from all address books in Betterbird or Thunderbird, including synchronised ones. Type a name or number, press Enter, done.
 - **Incoming calls** open a small window with the name from the address book.
 - **Click phone numbers** in the address book, in emails (select, right-click) and in the web browser.
-- **Calls:** mute, hold, send digits, HD audio (G.722), echo and noise reduction.
+- **Calls:** mute, hold, switch microphone and speaker, send digits, HD audio (G.722), echo and noise reduction.
 - **Call history** with missed calls, light and dark design, in English and German.
 
 The phone is deliberately simple: one call at a time, no transfer, no conference, no video.
@@ -35,6 +35,24 @@ In the phone's settings click *Choose default app in Windows* and select “Tele
 ### Numbers in the mail program's address book
 
 Betterbird and Thunderbird pass `tel:` links to the Windows default app without asking. If another phone app is set there, that app dials. Under *Settings → General → Files & Attachments* you can choose “Telefon (Thunderbird)” for `tel`. Clicking a known contact then calls right away; for unknown numbers and control codes the phone asks first.
+
+### Hide the address bar
+
+Betterbird and Thunderbird show an address bar above the phone page. An add-on cannot hide it, but a style rule in your profile can:
+
+1. Open *Help → Troubleshooting Information* and click *Open Folder* next to *Profile Folder*.
+2. Create a folder named `chrome` there, and in it a text file named `userChrome.css` with this content. If the file already exists, add the rule at the end.
+
+```css
+.contentTabInstance:has(browser[initialBrowsingContextGroupId]) .contentTabToolbox {
+  display: none;
+}
+```
+
+3. Under *Settings → General*, open the *Config Editor* at the very bottom, search for `toolkit.legacyUserProfileCustomizations.stylesheets` and set it to `true`.
+4. Restart the mail program.
+
+The rule applies to the pages of all add-ons; normal web pages keep their address bar. To undo it, delete the rule. It is tested with version 153, and a major update of the mail program may break it.
 
 ## Update and remove
 

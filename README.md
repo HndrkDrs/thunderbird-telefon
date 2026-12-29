@@ -9,7 +9,7 @@ Telefonieren über die Fritz!Box, direkt aus dem Mailprogramm und mit dessen Adr
 - **Kontakte** aus allen Adressbüchern von Betterbird oder Thunderbird, auch aus synchronisierten. Name oder Nummer tippen, Eingabetaste, fertig.
 - **Eingehende Anrufe** öffnen ein kleines Fenster mit dem Namen aus dem Adressbuch.
 - **Telefonnummern anklicken**: im Adressbuch, in E-Mails (markieren, rechte Maustaste) und im Webbrowser.
-- **Gespräch**: stummschalten, halten, Tasten senden, HD-Klang (G.722), Echo- und Rauschunterdrückung.
+- **Gespräch**: stummschalten, halten, Mikrofon und Lautsprecher umschalten, Tasten senden, HD-Klang (G.722), Echo- und Rauschunterdrückung.
 - **Anrufliste** mit verpassten Anrufen, helles und dunkles Design, auf Deutsch und Englisch.
 
 Das Telefon ist bewusst einfach gehalten: ein Gespräch zur Zeit, kein Weiterverbinden, keine Konferenz, kein Video.
@@ -37,6 +37,24 @@ Läuft das Mailprogramm nicht, wird das zuletzt benutzte gestartet.
 ### Nummern im Adressbuch des Mailprogramms
 
 Betterbird und Thunderbird geben `tel:`-Links zunächst an die Standard-App von Windows weiter, und das ohne Rückfrage. Ist dort noch ein anderes Telefonprogramm eingetragen, wählt dieses. Unter *Einstellungen → Allgemein → Dateien und Anhänge* können Sie bei `tel` „Telefon (Thunderbird)“ einstellen. Dann ruft ein Klick auf einen bekannten Kontakt sofort an; bei unbekannten Nummern und Steuercodes fragt das Telefon nach.
+
+### Adresszeile ausblenden
+
+Betterbird und Thunderbird zeigen über der Telefonseite eine Adresszeile. Ein Add-on kann sie nicht selbst ausblenden, eine Stilregel in Ihrem Profil schon:
+
+1. *Hilfe → Informationen zur Fehlerbehebung* öffnen und beim *Profilordner* auf *Ordner öffnen* klicken.
+2. Dort einen Ordner `chrome` anlegen und darin eine Textdatei `userChrome.css` mit diesem Inhalt. Gibt es die Datei schon, die Regel unten anfügen.
+
+```css
+.contentTabInstance:has(browser[initialBrowsingContextGroupId]) .contentTabToolbox {
+  display: none;
+}
+```
+
+3. Unter *Einstellungen → Allgemein* ganz unten *Konfiguration bearbeiten* öffnen, nach `toolkit.legacyUserProfileCustomizations.stylesheets` suchen und den Wert auf `true` stellen.
+4. Das Mailprogramm neu starten.
+
+Die Regel gilt für die Seiten aller Add-ons, normale Webseiten behalten ihre Adresszeile. Zum Rückgängigmachen die Regel wieder löschen. Geprüft ist sie mit Version 153, ein größeres Update des Mailprogramms kann sie unwirksam machen.
 
 ## Aktualisieren
 

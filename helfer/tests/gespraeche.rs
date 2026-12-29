@@ -79,6 +79,17 @@ fn konto_entfernen_und_wechseln_meldet_ab() {
 }
 
 #[test]
+fn neues_hilfsprogramm_bleibt_erreichbar_wenn_das_alte_geht() {
+    let b = Testbox::starten(0);
+    let alt = Pruefling::angemeldet(&b);
+    let neu = Pruefling::angemeldet(&b);
+    alt.sagt(json!({"typ":"trennen"}));
+    assert!(b.wartet_auf("ABGEMELDET"));
+    anruf(&b, Codec::G722);
+    neu.meldet(json!({"typ":"anruf","zustand":"klingelt"}));
+}
+
+#[test]
 fn falsches_kennwort_wird_nicht_wiederholt() {
     let b = Testbox::starten(0);
     let p = Pruefling::neu();
@@ -126,6 +137,19 @@ fn anrufen_sprechen_tasten_halten_auflegen() {
     p.sagt(json!({"typ":"auflegen"}));
     p.meldet(json!({"zustand":"beendet","grund":"aufgelegt"}));
     assert!(b.wartet_auf("BYE"));
+}
+
+#[test]
+fn mikrofon_im_gespraech_wechseln() {
+    let b = Testbox::starten(0);
+    let p = Pruefling::angemeldet(&b);
+    p.sagt(json!({"typ":"waehlen","nummer":"0123456"}));
+    p.meldet(json!({"zustand":"verbunden"}));
+    assert!(b.wartet_auf("laut"));
+    p.sagt(json!({"typ":"ton","mikrofon":"stille"}));
+    assert!(b.wartet_auf("still"), "das neue Mikrofon gilt sofort");
+    p.sagt(json!({"typ":"auflegen"}));
+    p.meldet(json!({"zustand":"beendet","grund":"aufgelegt"}));
 }
 
 #[test]

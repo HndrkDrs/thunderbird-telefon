@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.4.0
+
+- Mikrofon und Lautsprecher lassen sich während des Gesprächs umschalten, im Anruffenster und im Telefon. Die Wahl gilt sofort und bleibt gespeichert.
+- Das Anruffenster wird im Gespräch so groß, dass alle Tasten zu sehen sind
+- Anleitung zum Ausblenden der Adresszeile über der Telefonseite, auch aus den Einstellungen erreichbar
+
+*English: Microphone and speaker can now be switched during a call. The settings link to instructions for hiding the address bar.*
+
 ## 0.3.0
 
 - Oberfläche auf Englisch, wenn das Mailprogramm nicht auf Deutsch läuft. Auch Installation und Hinweise des Hilfsprogramms gibt es auf Englisch.

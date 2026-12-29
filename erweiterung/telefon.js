@@ -1,4 +1,4 @@
-import { Tafel, el, endeText, fehlerText, symbol, t, tastenfeld, uhr, verbinden } from "./gemeinsam.js";
+import { Tafel, Tonwahl, el, endeText, fehlerText, geraeteZeigen, symbol, t, tastenfeld, uhr, verbinden } from "./gemeinsam.js";
 import { suchen } from "./kontakte.js";
 import { istNummer } from "./nummern.js";
 
@@ -18,11 +18,12 @@ const sagen = verbinden({
     if (erster && !stand.einstellungen.nutzer) ansicht = "einstellungen";
     kopfZeichnen();
     tafel.zeigen(stand.ruf ?? letzter, null);
+    tonwahl.zeigen(stand.ruf, stand.einstellungen);
     if (erster || ansicht !== "einstellungen") zeichnen(erster);
   },
   kontakte(m) { kontakte = m.liste; if (ansicht === "kontakte") zeichnen(); },
   verlauf(m) { verlauf = m.verlauf; if (ansicht === "verlauf") zeichnen(); },
-  geraete(m) { geraete = m; if (ansicht === "einstellungen") geraeteFuellen(); },
+  geraete(m) { geraete = tonwahl.geraete = m; if (ansicht === "einstellungen") geraeteFuellen(); },
   standard(m) { standard = m.ist; if (ansicht === "einstellungen") standardZeigen(); },
   fehler(m) { melden(fehlerText(m)); },
   ende(m) {
@@ -37,6 +38,11 @@ const sagen = verbinden({
 });
 
 const tafel = new Tafel(sagen);
+// Sind die Einstellungen offen, zeigen sie dieselbe Wahl. Sonst stellte Speichern sie zurück.
+const tonwahl = new Tonwahl(sagen, (name, wert) => {
+  meldung.hidden = true;
+  if ($(name)) $(name).value = wert;
+});
 const meldung = el("p", { className: "hinweis", role: "alert", hidden: true });
 const feld = tastenfeld(z => {
   if (stand?.ruf?.zustand === "verbunden") return sagen("ziffer", { ziffer: z });
@@ -45,7 +51,7 @@ const feld = tastenfeld(z => {
   e.focus();
   e.dispatchEvent(new Event("input"));
 });
-$("seite").append(tafel.element, meldung, feld);
+$("seite").append(tafel.element, meldung, tonwahl.element, feld);
 $("anrufen").prepend(symbol("hoerer"));
 
 let meldungsuhr;
@@ -253,6 +259,9 @@ function einstellungenZeichnen() {
     el("fieldset", {}, el("legend", {}, t("browser")),
       el("p", { id: "standard" }),
       el("div", {}, el("button", { type: "button", className: "einfach", onclick: () => sagen("standard_waehlen") }, t("browser_waehlen")))),
+    el("fieldset", {}, el("legend", {}, t("adresszeile")),
+      el("p", {}, t("adresszeile_text")),
+      el("div", {}, el("button", { type: "button", className: "einfach", onclick: () => messenger.windows.openDefaultBrowser(t("adresszeile_adresse")) }, t("adresszeile_lesen")))),
     el("fieldset", {}, el("legend", {}, t("datenschutz")),
       el("p", {}, t("datenschutz_text")),
       el("div", {}, el("button", { type: "button", className: "einfach", onclick: () => messenger.windows.openDefaultBrowser(t("datenschutz_adresse")) }, t("datenschutz_lesen")))),
@@ -290,9 +299,6 @@ function geraeteFuellen() {
     const s = $(name);
     if (!s) return;
     const wert = s.value || stand.einstellungen[name];
-    const liste = geraete?.[name === "mikrofon" ? "ein" : "aus"] ?? [];
-    s.replaceChildren(el("option", { value: "" }, t("geraet_standard")), ...liste.map(g => el("option", { value: g.id }, g.name)));
-    if (wert && !liste.some(g => g.id === wert)) s.append(el("option", { value: wert }, t("geraet_fehlt")));
-    s.value = wert;
+    geraeteZeigen(s, geraete?.[name === "mikrofon" ? "ein" : "aus"] ?? [], wert);
   }
 }

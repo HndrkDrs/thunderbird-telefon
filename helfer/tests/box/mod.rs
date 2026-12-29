@@ -231,7 +231,12 @@ impl Lauf {
             "REGISTER" => {
                 let aus = n.feld("Expires") == Some("0");
                 self.notiz(if aus { "ABGEMELDET" } else { "ANGEMELDET" });
-                self.telefon = Some((von, sip::uri(n.feld("Contact").unwrap()).to_string()));
+                // Meldet sich ein altes Hilfsprogramm verspätet ab, bleibt das neue angemeldet.
+                if !aus {
+                    self.telefon = Some((von, sip::uri(n.feld("Contact").unwrap()).to_string()));
+                } else if self.telefon.as_ref().is_some_and(|t| t.0 == von) {
+                    self.telefon = None;
+                }
                 let k = n.feld("Contact").unwrap().to_string();
                 self.antwort(&n, 200, "OK", &[("Contact", k)], "")
             }
