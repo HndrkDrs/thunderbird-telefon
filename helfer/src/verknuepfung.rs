@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_PIPE_CONNECTED, GetLastError, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_INBOUND};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
@@ -103,7 +104,11 @@ fn oeffnen(ziel: &str) -> bool {
     unsafe { ShellExecuteW(null_mut(), tun.as_ptr(), ziel.as_ptr(), null(), null(), SW_SHOWNORMAL) as usize > 32 }
 }
 
-fn hinweis(text: &str) {
+/// Zeigt den Hinweis in der Sprache von Windows. Die des Mailprogramms ist hier nicht bekannt.
+fn hinweis(deutsch: &str, englisch: &str) {
+    const DEUTSCH: u16 = 0x07;
+    // SAFETY: Der Aufruf hat keine Voraussetzungen. Die unteren zehn Bit nennen die Sprache ohne Region.
+    let text = if unsafe { GetUserDefaultUILanguage() } & 0x3ff == DEUTSCH { deutsch } else { englisch };
     let (text, titel) = (breit(text), breit("Telefon für Thunderbird"));
     // SAFETY: Beide Texte enden mit Null und leben länger als der Aufruf.
     unsafe { MessageBoxW(null_mut(), text.as_ptr(), titel.as_ptr(), MB_OK | MB_ICONWARNING) };
@@ -165,7 +170,7 @@ pub fn link_oeffnen(link: &str) {
         return;
     }
     if !mailprogramm_starten() {
-        return hinweis("Weder Betterbird noch Thunderbird wurde gefunden.");
+        return hinweis("Weder Betterbird noch Thunderbird wurde gefunden.", "Neither Betterbird nor Thunderbird was found.");
     }
     let ende = Instant::now() + Duration::from_secs(45);
     while Instant::now() < ende {
@@ -174,7 +179,10 @@ pub fn link_oeffnen(link: &str) {
             return;
         }
     }
-    hinweis("Das Mailprogramm hat den Anruf nicht übernommen.\nPrüfen Sie, ob die Erweiterung „Telefon“ installiert und eingeschaltet ist.");
+    hinweis(
+        "Das Mailprogramm hat den Anruf nicht übernommen.\nPrüfen Sie, ob die Erweiterung „Telefon“ installiert und eingeschaltet ist.",
+        "The mail program did not take the call.\nCheck that the add-on “Phone” is installed and enabled.",
+    );
 }
 
 /// Hat der Benutzer uns in Windows als Standard für `tel:` gewählt?

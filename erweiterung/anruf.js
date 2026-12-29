@@ -1,4 +1,4 @@
-import { FEHLER, Tafel, el, tastenfeld, verbinden } from "./gemeinsam.js";
+import { Tafel, el, fehlerText, t, tastenfeld, verbinden } from "./gemeinsam.js";
 
 let stand = null;
 let zu = null;
@@ -13,7 +13,7 @@ const sagen = verbinden({
       zu = null;
       tafel.zeigen(ruf, vorschlag);
       feld.hidden = ruf?.zustand !== "verbunden";
-      document.title = ruf?.name || ruf?.nummer || vorschlag?.nummer || "Anruf";
+      document.title = ruf?.name || ruf?.nummer || vorschlag?.nummer || t("anruf");
       if (!vorher && vorschlag) tafel.element.querySelector(".annehmen")?.focus();
     } else if (!zu) {
       schliessen(vorher ? 2500 : 0);
@@ -25,7 +25,7 @@ const sagen = verbinden({
     schliessen(2500);
   },
   fehler(m) {
-    meldung.textContent = FEHLER[m.grund] ?? m.einzelheit;
+    meldung.textContent = fehlerText(m);
     meldung.hidden = false;
     if (!stand?.ruf) tafel.zeigen(null, stand?.vorschlag);
   }

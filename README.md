@@ -1,5 +1,7 @@
 # Telefon für Betterbird und Thunderbird
 
+[English](README.en.md)
+
 Telefonieren über die Fritz!Box, direkt aus dem Mailprogramm und mit dessen Adressbuch.
 
 ![Kontakte und laufendes Gespräch](docs/gespraech.png)
@@ -8,7 +10,7 @@ Telefonieren über die Fritz!Box, direkt aus dem Mailprogramm und mit dessen Adr
 - **Eingehende Anrufe** öffnen ein kleines Fenster mit dem Namen aus dem Adressbuch.
 - **Telefonnummern anklicken**: im Adressbuch, in E-Mails (markieren, rechte Maustaste) und im Webbrowser.
 - **Gespräch**: stummschalten, halten, Tasten senden, HD-Klang (G.722), Echo- und Rauschunterdrückung.
-- **Anrufliste** mit verpassten Anrufen, helles und dunkles Design.
+- **Anrufliste** mit verpassten Anrufen, helles und dunkles Design, auf Deutsch und Englisch.
 
 Das Telefon ist bewusst einfach gehalten: ein Gespräch zur Zeit, kein Weiterverbinden, keine Konferenz, kein Video.
 
@@ -55,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File installieren.ps1 -Entfernen
 - Anrufe und Ton werden nur von der Adresse der Fritz!Box angenommen. Löst `fritz.box` auf eine Adresse im Internet auf, meldet sich das Telefon nicht an.
 - Gespräche sind im Heimnetz wie bei SIP-Telefonen an der Fritz!Box üblich nicht verschlüsselt.
 
-Sicherheitslücken bitte wie in [SECURITY.md](SECURITY.md) beschrieben melden.
+Was das Add-on liest, mit dem Hilfsprogramm austauscht und speichert, steht in der [Datenschutzerklärung](DATENSCHUTZ.md). Sicherheitslücken bitte wie in [SECURITY.md](SECURITY.md) beschrieben melden.
 
 ## Aufbau
 
@@ -73,7 +75,7 @@ Beide reden über [Native Messaging](https://developer.mozilla.org/docs/Mozilla/
 Benötigt werden [Rust](https://rustup.rs) mit den Visual Studio Build Tools und Node.js ab Version 22.
 
 ```powershell
-npm test                  # Nummern, vCards, Suche
+npm test                  # Nummern, vCards, Suche, Texte
 npm run test:helfer       # Hilfsprogramm gegen eine nachgebaute Fritz!Box
 .\bauen.ps1               # Baut alles nach dist\
 ```
@@ -89,6 +91,8 @@ npm run test:programme
 Sie sperrt alle Links nach außen, damit kein anderes Telefonprogramm wirklich wählt. Alle Nummern darin sind für Film und Fernsehen reserviert.
 
 **Neue Fassung veröffentlichen:** Nummer in `erweiterung/manifest.json`, `helfer/Cargo.toml` und `package.json` erhöhen, [CHANGELOG.md](CHANGELOG.md) ergänzen und ein Tag wie `v0.2.1` pushen. GitHub Actions baut und veröffentlicht den Rest.
+
+**Texte ändern:** Alle Texte der Oberfläche stehen in [`erweiterung/_locales`](erweiterung/_locales), auf Deutsch und Englisch. Fehlt einer, schlägt `npm test` fehl. Ändert sich, welche Daten das Add-on nutzt, gehören [DATENSCHUTZ.md](DATENSCHUTZ.md) und [PRIVACY.md](PRIVACY.md) angepasst.
 
 ## Lizenz
 

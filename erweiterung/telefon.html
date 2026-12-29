@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
-  <title>Telefon</title>
+  <title data-text="name"></title>
   <link rel="icon" href="bilder/telefon.svg">
   <link rel="stylesheet" href="stil.css">
   <link rel="stylesheet" href="telefon.css">
@@ -12,14 +12,14 @@
 <body class="telefon">
   <header class="kopfzeile">
     <form class="waehlzeile" id="waehlen">
-      <input id="eingabe" type="text" autocomplete="off" spellcheck="false" placeholder="Name oder Nummer" aria-label="Name oder Nummer" autofocus>
-      <button id="anrufen" disabled>Anrufen</button>
+      <input id="eingabe" type="text" autocomplete="off" spellcheck="false" data-platzhalter="eingabe" autofocus>
+      <button id="anrufen" data-text="anrufen" disabled></button>
     </form>
     <p class="konto" id="konto" role="status"></p>
     <nav class="reiter" role="tablist">
-      <button type="button" role="tab" data-ansicht="kontakte">Kontakte</button>
-      <button type="button" role="tab" data-ansicht="verlauf">Anrufliste</button>
-      <button type="button" role="tab" data-ansicht="einstellungen">Einstellungen</button>
+      <button type="button" role="tab" data-ansicht="kontakte" data-text="reiter_kontakte"></button>
+      <button type="button" role="tab" data-ansicht="verlauf" data-text="reiter_verlauf"></button>
+      <button type="button" role="tab" data-ansicht="einstellungen" data-text="reiter_einstellungen"></button>
     </nav>
   </header>
   <div class="mitte">

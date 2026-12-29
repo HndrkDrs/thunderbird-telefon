@@ -1,5 +1,12 @@
 // Bausteine, die alle Seiten der Erweiterung benutzen.
 
+/** Text aus _locales in der Sprache des Mailprogramms. Unbekannte Schlüssel ergeben "". */
+export const t = (schluessel, ...werte) => messenger.i18n.getMessage(schluessel, werte.map(String));
+
+document.documentElement.lang = t("sprache");
+for (const e of document.querySelectorAll("[data-text]")) e.append(t(e.dataset.text));
+for (const e of document.querySelectorAll("[data-platzhalter]")) e.placeholder = e.ariaLabel = t(e.dataset.platzhalter);
+
 const PFADE = {
   hoerer: "M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z",
   mikro: "M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-2.57a8 8 0 0 0 7-7.93z",
@@ -39,24 +46,8 @@ export const uhr = s => {
     : `${Math.floor(s / 60)}:${zwei(s % 60)}`;
 };
 
-export const ENDE = {
-  aufgelegt: "Aufgelegt", besetzt: "Besetzt", abgelehnt: "Abgelehnt", verpasst: "Verpasst",
-  woanders: "An einem anderen Telefon angenommen", keine_antwort: "Niemand geht ran",
-  falsche_nummer: "Diese Nummer gibt es nicht", nicht_erreichbar: "Fritz!Box antwortet nicht",
-  nicht_erlaubt: "Die Fritz!Box erlaubt diesen Anruf nicht", codec: "Keine passende Sprachübertragung",
-  anderes_gespraech: "Verpasst, Sie haben gerade telefoniert", helfer: "Das Hilfsprogramm wurde beendet",
-  fehler: "Verbindung nicht möglich"
-};
-
-export const FEHLER = {
-  nicht_angemeldet: "Nicht mit der Fritz!Box verbunden. Prüfen Sie das Konto in den Einstellungen.",
-  besetzt: "Es läuft schon ein Gespräch.",
-  nummer: "Das ist keine Rufnummer.",
-  halten: "Die Fritz!Box hat das Halten abgelehnt.",
-  mikrofon: "Kein Mikrofon gefunden. Die Gegenseite hört Sie nicht.",
-  lautsprecher: "Kein Lautsprecher gefunden.",
-  netz: "Das Netzwerk ist nicht verfügbar."
-};
+export const endeText = grund => t("ende_" + grund) || t("ende_sonst");
+export const fehlerText = m => t("fehler_" + m.grund) || m.einzelheit;
 
 /** Hält die Verbindung zum Hintergrund und verteilt dessen Meldungen. */
 export function verbinden(zuhoerer) {
@@ -76,7 +67,7 @@ const TASTEN = [
 ];
 
 export function tastenfeld(gedrueckt) {
-  return el("div", { className: "tastenfeld", role: "group", "aria-label": "Zifferntasten" },
+  return el("div", { className: "tastenfeld", role: "group", "aria-label": t("zifferntasten") },
     TASTEN.map(([z, b]) => el("button", { type: "button", "data-ziffer": z, onclick: () => gedrueckt(z) },
       el("span", {}, z), b && el("small", { "aria-hidden": "true" }, b))));
 }
@@ -86,7 +77,7 @@ export class Tafel {
   #sagen; #wurzel; #uhr; #schluessel = "";
   constructor(sagen) {
     this.#sagen = sagen;
-    this.#wurzel = el("section", { className: "tafel", hidden: true, "aria-live": "polite", "aria-label": "Gespräch" });
+    this.#wurzel = el("section", { className: "tafel", hidden: true, "aria-live": "polite", "aria-label": t("gespraech") });
     setInterval(() => {
       if (this.#uhr) this.#uhr.zeit.textContent = uhr((Date.now() - this.#uhr.seit) / 1000);
     }, 500);
@@ -111,7 +102,7 @@ export class Tafel {
   #kopf(wer, lage) {
     return [
       el("p", { className: "lage" }, lage),
-      el("h2", {}, wer.name || wer.nummer || "Unbekannte Nummer"),
+      el("h2", {}, wer.name || wer.nummer || t("unbekannte_nummer")),
       el("p", { className: "nummer" }, [wer.firma, wer.name && wer.nummer].filter(Boolean).join(", ") || "\u00a0")
     ];
   }
@@ -123,36 +114,36 @@ export class Tafel {
 
   #ruf(ruf) {
     const s = this.#sagen;
-    if (ruf.zustand === "beendet") return this.#kopf(ruf, ENDE[ruf.grund] ?? "Beendet");
+    if (ruf.zustand === "beendet") return this.#kopf(ruf, endeText(ruf.grund));
     if (ruf.zustand !== "verbunden") {
-      const lage = ruf.eingehend ? "Ruft an" : ruf.zustand === "klingelt" ? "Es klingelt" : "Wird gewählt";
+      const lage = t(ruf.eingehend ? "lage_ruft_an" : ruf.zustand === "klingelt" ? "lage_klingelt" : "lage_waehlt");
       return [
         ...this.#kopf(ruf, lage),
         el("div", { className: "gross" },
-          ruf.eingehend && this.#knopf("annehmen", "annehmen", "hoerer", "Annehmen", () => s("annehmen")),
-          this.#knopf("auflegen", "auflegen", "hoerer", ruf.eingehend ? "Ablehnen" : "Auflegen", () => s("auflegen")))
+          ruf.eingehend && this.#knopf("annehmen", "annehmen", "hoerer", t("annehmen"), () => s("annehmen")),
+          this.#knopf("auflegen", "auflegen", "hoerer", t(ruf.eingehend ? "ablehnen" : "auflegen"), () => s("auflegen")))
       ];
     }
     const zeit = el("span", { className: "uhr" });
     this.#uhr = { zeit, seit: ruf.seit };
     zeit.textContent = uhr((Date.now() - ruf.seit) / 1000);
-    const lage = el("span", {}, ruf.gehalten ? "Gehalten " : "Verbunden ", zeit, ruf.hd && el("abbr", { title: "Hohe Sprachqualität" }, "HD"));
+    const lage = el("span", {}, t(ruf.gehalten ? "lage_gehalten" : "lage_verbunden"), " ", zeit, ruf.hd && el("abbr", { title: t("hd") }, "HD"));
     return [
       ...this.#kopf(ruf, lage),
       el("div", { className: "klein" },
-        this.#knopf("stumm", "", "mikro", ruf.stumm ? "Ton an" : "Stumm", () => s("stumm", { an: !ruf.stumm }), ruf.stumm),
-        this.#knopf("halten", "", "pause", ruf.gehalten ? "Weiter" : "Halten", () => s("halten", { an: !ruf.gehalten }), ruf.gehalten)),
-      el("div", { className: "gross" }, this.#knopf("auflegen", "auflegen", "hoerer", "Auflegen", () => s("auflegen")))
+        this.#knopf("stumm", "", "mikro", t(ruf.stumm ? "ton_an" : "stumm"), () => s("stumm", { an: !ruf.stumm }), ruf.stumm),
+        this.#knopf("halten", "", "pause", t(ruf.gehalten ? "weiter" : "halten"), () => s("halten", { an: !ruf.gehalten }), ruf.gehalten)),
+      el("div", { className: "gross" }, this.#knopf("auflegen", "auflegen", "hoerer", t("auflegen"), () => s("auflegen")))
     ];
   }
 
   #vorschlag(v) {
     const code = /[*#]/.test(v.nummer);
     return [
-      ...this.#kopf(v, "Diese Nummer anrufen?"),
-      code && el("p", { className: "warnung" }, "Das ist ein Steuercode. Er kann Einstellungen der Fritz!Box ändern, etwa eine Rufumleitung."),
+      ...this.#kopf(v, t("frage_anrufen")),
+      code && el("p", { className: "warnung" }, t("steuercode")),
       el("div", { className: "gross" },
-        this.#knopf("annehmen", "annehmen", "hoerer", "Anrufen", () => this.#sagen("waehlen", { nummer: v.nummer, name: v.name })))
+        this.#knopf("annehmen", "annehmen", "hoerer", t("anrufen"), () => this.#sagen("waehlen", { nummer: v.nummer, name: v.name })))
     ].filter(Boolean);
   }
 }

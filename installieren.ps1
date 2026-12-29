@@ -1,7 +1,9 @@
 # Richtet das Hilfsprogramm fuer den angemeldeten Benutzer ein.
-# Mit -Entfernen wird alles wieder geloescht.
-param([switch]$Entfernen)
+# Mit -Entfernen (englisch -Uninstall) wird alles wieder geloescht.
+param([Alias('Uninstall')][switch]$Entfernen)
 $ErrorActionPreference = 'Stop'
+$deutsch = (Get-UICulture).TwoLetterISOLanguageName -eq 'de'
+function Get-Text($de, $en) { if ($deutsch) { $de } else { $en } }
 $ziel = Join-Path $env:LOCALAPPDATA 'Programs\Thunderbird-Telefon'
 $schluessel = 'HKCU:\Software\Mozilla\NativeMessagingHosts\thunderbird_telefon'
 
@@ -36,14 +38,15 @@ if ($Entfernen) {
     if (Test-Path $apps) { Remove-ItemProperty -Path $apps -Name $appName -ErrorAction SilentlyContinue }
     Update-Zuordnungen
     if (Test-Path $ziel) { Remove-Item $ziel -Recurse }
-    Write-Host 'Das Hilfsprogramm ist entfernt. Die Erweiterung entfernen Sie in Betterbird oder Thunderbird unter Add-ons.'
+    Write-Host (Get-Text 'Das Hilfsprogramm ist entfernt. Die Erweiterung entfernen Sie in Betterbird oder Thunderbird unter Add-ons.' `
+        'The helper program is removed. Remove the add-on in Betterbird or Thunderbird under Add-ons.')
     return
 }
 
 # Im Download liegt alles neben dem Skript, im Quelltext in dist\.
 $quelle = if (Test-Path (Join-Path $PSScriptRoot 'telefon-helfer.exe')) { $PSScriptRoot } else { Join-Path $PSScriptRoot 'dist' }
 $exe = Join-Path $quelle 'telefon-helfer.exe'
-if (-not (Test-Path $exe)) { throw 'telefon-helfer.exe fehlt. Zuerst bauen.ps1 ausfuehren.' }
+if (-not (Test-Path $exe)) { throw (Get-Text 'telefon-helfer.exe fehlt. Zuerst bauen.ps1 ausfuehren.' 'telefon-helfer.exe is missing. Run bauen.ps1 first.') }
 New-Item -ItemType Directory -Force $ziel | Out-Null
 Copy-Item $exe $ziel -Force
 Copy-Item (Join-Path $quelle 'telefon.ico') $ziel -Force
@@ -70,14 +73,16 @@ Set-Wert "$klasse\Application" 'ApplicationName' $anzeige
 Set-Wert "$klasse\Application" 'ApplicationIcon' $ico
 Set-Wert "$klasse\shell\open\command" '(default)' "`"$exe`" `"%1`""
 Set-Wert "$app\Capabilities" 'ApplicationName' $anzeige
-Set-Wert "$app\Capabilities" 'ApplicationDescription' 'Telefonieren mit Betterbird oder Thunderbird'
+Set-Wert "$app\Capabilities" 'ApplicationDescription' (Get-Text 'Telefonieren mit Betterbird oder Thunderbird' 'Make calls with Betterbird or Thunderbird')
 Set-Wert "$app\Capabilities" 'ApplicationIcon' $ico
 Set-Wert "$app\Capabilities\URLAssociations" 'tel' $progId
 Set-Wert "$app\Capabilities\URLAssociations" 'callto' $progId
 Set-Wert $apps $appName 'Software\ThunderbirdTelefon\Capabilities'
 Update-Zuordnungen
 
-Write-Host "Hilfsprogramm eingerichtet in $ziel"
-Write-Host "In Windows steht jetzt '$anzeige' unter Standard-Apps bei TEL zur Wahl."
-Write-Host "Jetzt in Betterbird oder Thunderbird: Add-ons, Zahnrad, Add-on aus Datei installieren, dann waehlen:"
+Write-Host (Get-Text "Hilfsprogramm eingerichtet in $ziel" "Helper program installed in $ziel")
+Write-Host (Get-Text "In Windows steht jetzt '$anzeige' unter Standard-Apps bei TEL zur Wahl." `
+    "Windows now offers '$anzeige' for TEL under Default apps.")
+Write-Host (Get-Text 'Jetzt in Betterbird oder Thunderbird: Add-ons, Zahnrad, Add-on aus Datei installieren, dann waehlen:' `
+    'Next, in Betterbird or Thunderbird: Add-ons, gear icon, Install Add-on From File, then choose:')
 Write-Host "  $(Join-Path $quelle 'telefon.xpi')"

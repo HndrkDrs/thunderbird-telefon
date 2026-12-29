@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { aelter, ausLink, istNummer, kanonisch, waehlbar } from "../erweiterung/nummern.js";
 import { lesen } from "../erweiterung/vcard.js";
@@ -35,7 +37,7 @@ const oma = [
 test("vCard lesen", () => {
   assert.deepEqual(lesen(oma), {
     name: "Erna Müller, geb. Groß", firma: "Bäckerei", mails: ["erna@example.org"],
-    nummern: [{ nummer: "+49-170-1234567", art: "Mobil", fax: false }, { nummer: "030 999", art: "Fax", fax: true }]
+    nummern: [{ nummer: "+49-170-1234567", art: "mobil", fax: false }, { nummer: "030 999", art: "fax", fax: true }]
   });
   assert.equal(lesen("N:Schmidt;Jo\r\nTEL:1234").name, "Jo Schmidt");
   assert.deepEqual(lesen("").nummern, []);
@@ -77,6 +79,28 @@ test("Links aus Browser und E-Mail", () => {
   assert.equal(ausLink("TEL:0301;ext=5"), "0301");
   assert.equal(ausLink("tel:100%"), "100%");
   assert.equal(ausLink(null), "");
+});
+
+test("Texte sind in beiden Sprachen vollständig", () => {
+  const ordner = join(import.meta.dirname, "..", "erweiterung");
+  const lesen = s => JSON.parse(readFileSync(join(ordner, "_locales", s, "messages.json"), "utf8"));
+  const [de, en] = ["de", "en"].map(lesen);
+  assert.deepEqual(Object.keys(en), Object.keys(de));
+  const luecken = text => (text.match(/\$\d/g) ?? []).sort().join();
+  for (const k in de) {
+    assert.ok(de[k].message.trim() && en[k].message.trim(), k);
+    assert.equal(luecken(en[k].message), luecken(de[k].message), k);
+  }
+  const quellen = readdirSync(ordner).filter(d => /\.(js|html|json)$/.test(d)).map(d => readFileSync(join(ordner, d), "utf8")).join("\n");
+  // Gründe aus dem Hilfsprogramm setzen den Schlüssel erst beim Lauf zusammen.
+  const zusammengesetzt = /^(ende|fehler|konto|art)_/;
+  const fest = [...quellen.matchAll(/__MSG_(\w+)__|data-(?:text|platzhalter)="(\w+)"|\bt\("(\w+)"(?! \+)/g)].map(m => m[1] ?? m[2] ?? m[3]);
+  for (const k of fest) assert.ok(k in de, "fehlt: " + k);
+  for (const k in de) assert.ok(zusammengesetzt.test(k) || quellen.includes(`"${k}"`) || fest.includes(k), "unbenutzt: " + k);
+  const rust = readFileSync(join(ordner, "..", "helfer", "src", "telefon.rs"), "utf8");
+  for (const [, grund] of rust.matchAll(/self\.fehler\("(\w+)"/g)) assert.ok("fehler_" + grund in de, grund);
+  for (const [, grund] of rust.matchAll(/(?:kontostand\("fehler", |anmeldung_gescheitert\(|Err\()"(\w+)"/g)) assert.ok("konto_" + grund in de, grund);
+  for (const art of ["mobil", "privat", "arbeit", "fax", "pager"]) assert.ok("art_" + art in de, art);
 });
 
 test("Fassungen vergleichen", () => {

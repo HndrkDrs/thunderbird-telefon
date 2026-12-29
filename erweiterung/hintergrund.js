@@ -5,6 +5,7 @@ import { aufbauen } from "./kontakte.js";
 
 const HELFER = "thunderbird_telefon";
 const VERLAUF_MAX = 500;
+const t = (schluessel, ...werte) => messenger.i18n.getMessage(schluessel, werte);
 const VORGABEN = {
   server: "fritz.box", nutzer: "", land: "49", vorwahl: "",
   mikrofon: "", lautsprecher: "", klingel: "", klingeln: true, echo: true
@@ -161,7 +162,7 @@ function anrufGemeldet(m) {
     stand.verpasst++;
     messenger.notifications.create("verpasst", {
       type: "basic", iconUrl: "bilder/telefon.svg",
-      title: "Verpasster Anruf", message: ruf.name || m.nummer || "Unbekannte Nummer"
+      title: t("verpasster_anruf"), message: ruf.name || m.nummer || t("unbekannte_nummer")
     });
   }
   messenger.storage.local.set({ verlauf, verpasst: stand.verpasst });
@@ -175,8 +176,8 @@ function anrufGemeldet(m) {
 function klingelt(ruf) {
   messenger.notifications.create("anruf", {
     type: "basic", iconUrl: "bilder/telefon.svg",
-    title: ruf.name || ruf.nummer || "Unbekannte Nummer",
-    message: ruf.name ? `ruft an, ${ruf.nummer}` : "ruft an"
+    title: ruf.name || ruf.nummer || t("unbekannte_nummer"),
+    message: ruf.name ? t("nummer_ruft_an", ruf.nummer) : t("ruft_an")
   });
   fensterZeigen();
 }
@@ -209,7 +210,7 @@ messenger.windows.onRemoved.addListener(async id => {
 
 async function raumAnzeigen() {
   const knopf = {
-    title: stand.konto.zustand === "angemeldet" || !stand.einstellungen.nutzer ? "Telefon" : "Telefon (nicht verbunden)",
+    title: t(stand.konto.zustand === "angemeldet" || !stand.einstellungen.nutzer ? "name" : "nicht_verbunden_titel"),
     themeIcons: [16, 32].map(size => ({ light: "bilder/telefon-hell.svg", dark: "bilder/telefon-dunkel.svg", size })),
     badgeText: stand.verpasst ? String(stand.verpasst) : "",
     badgeBackgroundColor: "#c9302c"
@@ -299,23 +300,26 @@ messenger.runtime.onConnect.addListener(async seite => {
   seite.postMessage({ typ: "kontakte", liste: kontakte.liste });
 });
 
-messenger.runtime.onMessage.addListener(async m => {
-  await geladen;
-  if (m.typ === "tel") return vorschlagen(m.nummer);
-  if (m.typ === "absender") {
-    const [tab] = await messenger.tabs.query({ active: true, currentWindow: true });
-    const { messages } = await messenger.messageDisplay.getDisplayedMessages(tab.id);
-    if (!messages.length) return null;
-    const mail = /<([^<>]+)>\s*$/.exec(messages[0].author)?.[1] ?? messages[0].author;
-    return { mail, kontakt: kontakte.nachMail.get(mail.trim().toLowerCase()) ?? null };
-  }
+/** Absender der angezeigten Nachricht und sein Kontakt. */
+async function absender() {
+  const [tab] = await messenger.tabs.query({ active: true, currentWindow: true });
+  const { messages } = await messenger.messageDisplay.getDisplayedMessages(tab.id);
+  if (!messages.length) return null;
+  const mail = /<([^<>]+)>\s*$/.exec(messages[0].author)?.[1] ?? messages[0].author;
+  return { mail, kontakt: kontakte.nachMail.get(mail.trim().toLowerCase()) ?? null };
+}
+
+// Nicht async: Sonst beantwortet dieser Zuhörer auch Nachrichten, die er nicht kennt.
+messenger.runtime.onMessage.addListener(m => {
+  if (m.typ === "tel") return geladen.then(() => vorschlagen(m.nummer));
+  if (m.typ === "absender") return geladen.then(absender);
 });
 
 // ---- Menü und Hinweise ----------------------------------------------------
 
 messenger.menus.onShown.addListener(async info => {
   const text = info.selectionText?.trim() ?? "";
-  await messenger.menus.update("anrufen", { visible: istNummer(text), title: `${text.replaceAll("&", "&&")} anrufen` });
+  await messenger.menus.update("anrufen", { visible: istNummer(text), title: t("nummer_anrufen", text.replaceAll("&", "&&")) });
   messenger.menus.refresh();
 });
 messenger.menus.onClicked.addListener(async info => {
@@ -344,7 +348,7 @@ const geladen = (async () => {
   stand.einstellungen = { ...VORGABEN, ...g.einstellungen };
   verlauf = g.verlauf;
   stand.verpasst = g.verpasst;
-  messenger.menus.create({ id: "anrufen", title: "Anrufen", contexts: ["selection"], visible: false },
+  messenger.menus.create({ id: "anrufen", title: t("anrufen"), contexts: ["selection"], visible: false },
     () => void messenger.runtime.lastError);
   await kontakteLaden().catch(console.error);
 })();

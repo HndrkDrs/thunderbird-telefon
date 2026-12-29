@@ -1,6 +1,7 @@
 // Liest aus einer vCard nur, was das Telefon braucht.
 
-const ARTEN = { cell: "Mobil", mobile: "Mobil", home: "Privat", work: "Arbeit", fax: "Fax", pager: "Pager" };
+// Die Oberfläche übersetzt sie als art_….
+const ARTEN = { cell: "mobil", mobile: "mobil", home: "privat", work: "arbeit", fax: "fax", pager: "pager" };
 
 const klartext = s => s.replace(/\\n/gi, " ").replace(/\\([,;:\\])/g, "$1").trim();
 

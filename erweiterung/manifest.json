@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Telefon",
-  "version": "0.2.0",
-  "description": "Telefonieren über die Fritz!Box, direkt aus dem Adressbuch.",
+  "name": "__MSG_name__",
+  "version": "0.3.0",
+  "description": "__MSG_beschreibung__",
+  "default_locale": "en",
   "author": "HndrkDrs",
   "homepage_url": "https://github.com/HndrkDrs/thunderbird-telefon",
   "browser_specific_settings": {
@@ -14,7 +15,7 @@
   "permissions": ["nativeMessaging", "addressBooks", "messagesRead", "menus", "notifications", "storage"],
   "options_ui": { "page": "telefon.html?ansicht=einstellungen", "open_in_tab": true },
   "message_display_action": {
-    "default_title": "Anrufen",
+    "default_title": "__MSG_anrufen__",
     "default_icon": "bilder/telefon.svg",
     "theme_icons": [
       { "light": "bilder/telefon-hell.svg", "dark": "bilder/telefon-dunkel.svg", "size": 16 },

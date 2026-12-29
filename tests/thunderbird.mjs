@@ -284,13 +284,13 @@ try {
     join(wurzel, "erweiterung"));
   });
 
-  const bereichOeffnen = () => js(`
+  const bereichOeffnen = (titel = "Telefon") => js(`
       for (let i = 0; i < 60; i++) {
-        const k = [...haupt().document.querySelectorAll("#spacesToolbar button")].find(b => b.title.startsWith("Telefon"));
+        const k = [...haupt().document.querySelectorAll("#spacesToolbar button")].find(b => b.title.startsWith(args[0]));
         if (k) { k.click(); return; }
         await schlaf(100);
       }
-      throw new Error("Kein Knopf Telefon");`);
+      throw new Error("Kein Knopf " + args[0]);`, titel);
 
   await pruefe("Bereich in der Seitenleiste öffnen", async () => {
     await bereichOeffnen();
@@ -446,6 +446,32 @@ try {
     if (e.includes("geheim")) throw new Error("Kennwort im Speicher der Erweiterung");
   });
 
+  await pruefe("Absender einer E-Mail wird im Adressbuch gefunden", async () => {
+    // Betterbird schließt beim Anzeigen einer Nachricht deren Windows-Hinweis. Ohne Fenster fehlt der Dienst
+    // dafür, und die Nachricht gilt nie als geladen. Ein leerer Ersatz genügt.
+    await js(`
+      const name = "@mozilla.org/system-alerts-service;1";
+      try { Cc[name].getService(Ci.nsIAlertsService); } catch {
+        const dienst = { QueryInterface: ChromeUtils.generateQI(["nsIAlertsService"]), showAlert() {}, showAlertNotification() {}, closeAlert() {} };
+        Components.manager.QueryInterface(Ci.nsIComponentRegistrar)
+          .registerFactory(Services.uuid.generateUUID(), "", name, { createInstance: iid => dienst.QueryInterface(iid) });
+      }`);
+    await inSeite("telefon.html", () => {
+      const mail = ["From: J. Weber <weber@example.org>", "To: ich@example.org", "Subject: Angebot", "Date: Mon, 5 Jan 2026 10:00:00 +0100",
+        "Message-ID: <pruefung@example.org>", "Content-Type: text/plain", "", "Hallo"].join("\r\n");
+      window.pruefung = {};
+      messenger.messageDisplay.open({ file: new File([mail], "angebot.eml", { type: "message/rfc822" }), location: "tab", active: true });
+      return true;
+    });
+    await inSeite("telefon.html", () => {
+      messenger.runtime.sendMessage({ typ: "absender" }).then(a => window.pruefung.antwort = a, () => {});
+      messenger.runtime.sendMessage({ typ: "gibt es nicht" }).then(a => window.pruefung.fremd = a === undefined, () => window.pruefung.fremd = true);
+      const { antwort, fremd } = window.pruefung;
+      return antwort?.mail === "weber@example.org" && antwort.kontakt?.name === "Jonas Weber" && fremd;
+    });
+    await js(`const t = haupt().document.getElementById("tabmail"); t.closeTab(t.currentTabInfo);`);
+  });
+
   await pruefe("Dunkles Design", async () => {
     await js(`Services.prefs.setIntPref("ui.systemUsesDarkTheme", 1);
       const t = haupt().document.getElementById("tabmail");
@@ -456,9 +482,10 @@ try {
     await bild("8-dunkel", "telefon.html");
   });
 
+  const neu = join(arbeit, "neu");
   await pruefe("Update der Erweiterung erneuert das Hilfsprogramm", async () => {
     // Eine höhere Fassung bringt ein Hilfsprogramm mit, das an seinem Anhang zu erkennen ist.
-    const neu = join(arbeit, "neu"), marke = "NEUE FASSUNG";
+    const marke = "NEUE FASSUNG";
     cpSync(join(wurzel, "erweiterung"), neu, { recursive: true });
     const manifest = JSON.parse(readFileSync(join(neu, "manifest.json"), "utf8"));
     writeFileSync(join(neu, "manifest.json"), JSON.stringify({ ...manifest, version: "99.0.0" }));
@@ -477,11 +504,46 @@ try {
     }
   });
 
+  await pruefe("Oberfläche auf Englisch", async () => {
+    // Die Sprache wählt die Erweiterung beim Start, deshalb wird sie neu geladen.
+    await js(`
+      Services.prefs.setIntPref("ui.systemUsesDarkTheme", 0);
+      Services.locale.availableLocales = ["en-US"];
+      Services.locale.requestedLocales = ["en-US"];
+      const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+      const { FileUtils } = ChromeUtils.importESModule("resource://gre/modules/FileUtils.sys.mjs");
+      const a = await AddonManager.installTemporaryAddon(new FileUtils.File(args[0]));
+      if (a.name !== "Phone") throw new Error("Name: " + a.name);`, neu);
+    await bereichOeffnen("Phone");
+    await text("telefon.html", "Connected to the Fritz!Box", "#konto");
+    await inSeite("telefon.html", () => document.documentElement.lang === "en" && document.title === "Phone"
+      && document.querySelector("#eingabe").placeholder === "Name or number");
+    await text("telefon.html", "Mobile", "#ansicht");
+    await bild("9-englisch-kontakte", "telefon.html");
+    await klick("telefon.html", "[data-ansicht=verlauf]");
+    await text("telefon.html", "Outgoing, ", "#ansicht");
+    await bild("9-englisch-anrufliste", "telefon.html");
+    box.stdin.write("ruf 01713920012 Irgendwer\n");
+    await text("anruf.html", "Incoming call");
+    await bild("9-englisch-anruf", "anruf.html");
+    await klick("anruf.html", "[data-id=annehmen]", "Answer");
+    await text("anruf.html", "Connected");
+    await bild("9-englisch-verbunden", "anruf.html");
+    box.stdin.write("ende\n");
+    await text("anruf.html", "Call ended");
+    await weg("anruf.html");
+    await klick("telefon.html", "[data-ansicht=einstellungen]");
+    await inSeite("telefon.html", () => document.querySelector("#lautsprecher")?.options[0]?.text === "Windows default");
+    await bild("9-englisch-einstellungen", "telefon.html");
+    await inSeite("telefon.html", () => { document.querySelector("#ansicht").scrollTop = 9999; return true; });
+    await bild("9-englisch-einstellungen-unten", "telefon.html");
+  });
+
   await pruefe("Konto entfernen löscht auch das Kennwort", async () => {
     await klick("telefon.html", "[data-ansicht=einstellungen]");
-    await klick("telefon.html", ".einfach", "Konto entfernen");
+    await klick("telefon.html", ".einfach", "Remove account");
     await boxSagt("ABGEMELDET");
-    await text("telefon.html", "Noch nicht eingerichtet", "#konto");
+    await text("telefon.html", "Not set up yet", "#konto");
     const liste = execFileSync("cmdkey", ["/list"]).toString("latin1");
     if (liste.includes(`thunderbird@${SERVER}`)) throw new Error("Kennwort noch gespeichert");
   });

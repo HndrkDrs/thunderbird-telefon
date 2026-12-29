@@ -6,7 +6,7 @@ import { lesen } from "./vcard.js";
 export const vereinfacht = s =>
   s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/g, "ss");
 
-const vergleich = new Intl.Collator("de", { sensitivity: "base", numeric: true });
+const vergleich = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
 /** Baut Liste und Verzeichnisse aus Thunderbird-Kontakten. */
 export function aufbauen(knoten, ort) {
